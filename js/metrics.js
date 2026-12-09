@@ -38,21 +38,33 @@ export function summarize(m, athlete, fileName = '') {
   }
 
   // 30 s bins → HR/speed series and aerobic marker (pace at HR Z1+3 … Z2 upper, flat, ≥ 5 min)
+  // 1.4.1: block speed = mean of the per-second speed field (enhanced_speed 73 / speed 6, mm/s) when present.
+  // Fallback: distance since the END of the previous block ÷ real elapsed time. (≤1.4.0 used last−first distance
+  // inside the block ÷ 30 s, which dropped the gap between blocks and made pace ~4–6 % too slow.)
   const bins = new Map();
   for (const r of recs) {
     if (paused(r[253])) continue;
     const b = Math.floor((r[253] - start) / 30);
-    const o = bins.get(b) || { hr: [], d0: null, d1: null, a0: null, a1: null };
+    const o = bins.get(b) || { hr: [], sp: [], d0: null, d1: null, t0: null, t1: null, a0: null, a1: null };
     if (r[3] != null) o.hr.push(r[3]);
+    const spd = r[73] ?? r[6];
+    if (spd != null) o.sp.push(spd / 1000);
     const dist = r[5] != null ? r[5] / 100 : null, alt = r[78] != null ? r[78] / 5 - 500 : r[2] != null ? r[2] / 5 - 500 : null;
-    if (dist != null) { o.d0 ??= dist; o.d1 = dist; }
+    if (dist != null) { if (o.d0 == null) { o.d0 = dist; o.t0 = r[253]; } o.d1 = dist; o.t1 = r[253]; }
     if (alt != null) { o.a0 ??= alt; o.a1 = alt; }
     bins.set(b, o);
   }
   const hr30 = [], spd30 = [], easy = [];
-  for (const [, o] of [...bins].sort((a, b) => a[0] - b[0])) {
+  let prev = null, prevK = null;                       // last distance sample of the previous (consecutive) block
+  for (const [k, o] of [...bins].sort((a, b) => a[0] - b[0])) {
     const h = o.hr.length ? o.hr.reduce((a, c) => a + c, 0) / o.hr.length : null;
-    const dd = o.d1 != null ? o.d1 - o.d0 : null, v = dd != null ? dd / 30 : null;
+    let dd = null, v = null;
+    if (o.d1 != null) {
+      const from = prev && prevK === k - 1 ? prev : { d: o.d0, t: o.t0 };   // no bridging across pauses/gaps
+      dd = o.d1 - from.d; v = o.t1 > from.t ? dd / (o.t1 - from.t) : null;
+      prev = { d: o.d1, t: o.t1 }; prevK = k;
+    }
+    if (o.sp.length) v = o.sp.reduce((a, c) => a + c, 0) / o.sp.length;
     hr30.push(h ? Math.round(h) : null); spd30.push(v != null ? Math.round(v * 100) / 100 : null);
     const flat = o.a0 == null || dd < 20 || Math.abs(o.a1 - o.a0) / dd <= 0.01;
     if (type === 'run' && h >= Z[0] + 3 && h <= Z[1] && v > 1.5 && flat) easy.push(v);

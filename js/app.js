@@ -8,7 +8,7 @@ import { weeklySeries, loadSeries, easyPaceSeries, wellnessSeries, headline } fr
 import { chart, legend } from './charts.js';
 import { today, addDays, daysBetween, fmt, fmtShort, fmtDM, mondayOf, hhmm, fmtPace, r1, esc } from './util.js';
 
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.4.1';
 const DEFAULT_ATHLETE = { hr_max: 168, hr_rest: 46, zones: [117, 130, 142, 154] };
 const ICON = { run: '🏃', bike: '🚴', strength: '🏋️', ocr: '🧗', mobility: '🧘', rest: '😴', race: '🏁', walk: '🚶', hike: '🥾', swim: '🏊', other: '•' };
 const ST = { pending: '○', done: '✔', modified: '◐', skipped: '✕' };
@@ -458,13 +458,15 @@ function renderImport() {
 }
 
 function fitPreview(fs) {
-  const ok = fs.rows.filter(r => r.act && !r.dup);
-  return `<div class="card ${ok.length ? 'ok' : 'err'}"><b>${ok.length} new workout${ok.length === 1 ? '' : 's'}</b>
+  const ok = fs.rows.filter(r => r.act && !r.dup), upd = fs.rows.filter(r => r.dup && r.replace), n = ok.length + upd.length;
+  return `<div class="card ${n ? 'ok' : 'err'}"><b>${ok.length} new workout${ok.length === 1 ? '' : 's'}${upd.length ? ` · ${upd.length} to update` : ''}</b>
     ${fs.rows.map((r, k) => r.err ? `<div class="irow bad">✘ ${esc(r.file)}: ${esc(r.err)}</div>`
-      : r.dup ? `<div class="irow muted">↺ ${fmtShort(r.act.date)} ${actSummary(r.act)} – already imported</div>`
+      : r.dup ? `<div class="irow ${r.replace ? '' : 'muted'}"><div class="grow">↺ ${fmtShort(r.act.date)} ${actSummary(r.act)} – already imported</div>
+          <label class="upd"><input type="checkbox" data-act="stagereplace" data-k="${k}" ${r.replace ? 'checked' : ''}> Update</label></div>`
       : `<div class="irow"><div class="grow"><div><b>${fmtShort(r.act.date)}</b> ${actSummary(r.act)}</div>
           <select data-act="stageassign" data-k="${k}">${sessionOptions(r.act.date, r.act.session_id)}</select></div></div>`).join('')}
-    ${ok.length ? `<button class="primary" data-act="applyfit">Import ${ok.length}</button>` : ''}<button data-act="cancelfit">Cancel</button></div>`;
+    ${fs.rows.some(r => r.dup) ? '<div class="muted small">Tick “Update” to recalculate an already imported workout with this version (session link and status are kept).</div>' : ''}
+    ${n ? `<button class="primary" data-act="applyfit">${[ok.length && `Import ${ok.length}`, upd.length && `Update ${upd.length}`].filter(Boolean).join(' · ')}</button>` : ''}<button data-act="cancelfit">Cancel</button></div>`;
 }
 
 function importPreview(pi) {
@@ -579,11 +581,15 @@ async function stageFit(files) {
 
 async function applyFit() {
   const news = S.fitStage.rows.filter(r => r.act && !r.dup).map(r => r.act);
-  await db.batch(news.map(a => ({ store: 'activities', put: a })));
+  const upds = S.fitStage.rows.filter(r => r.dup && r.replace).map(r => {
+    const old = S.acts.find(x => x.type === r.act.type && Math.abs(x.start_ts - r.act.start_ts) <= 60);
+    return old && { ...r.act, id: old.id, session_id: old.session_id, role: old.role, manual: old.manual };
+  }).filter(Boolean);
+  await db.batch([...news, ...upds].map(a => ({ store: 'activities', put: a })));
   S.fitStage = null;
   await load();
-  await reassignDays([...new Set(news.map(a => a.date))]);
-  toast(`${news.length} workout${news.length === 1 ? '' : 's'} imported`); render();
+  await reassignDays([...new Set([...news, ...upds].map(a => a.date))]);
+  toast([news.length && `${news.length} imported`, upds.length && `${upds.length} updated`].filter(Boolean).join(' · ') || 'Nothing to import'); render();
 }
 
 // Re-run auto matching for given days (manual links kept unless their session vanished) and refresh auto statuses.
@@ -696,6 +702,7 @@ document.addEventListener('change', async e => {
   const t = e.target;
   if (t.id === 'fitfile' && t.files.length) { toast('Reading files…'); stageFit([...t.files]); }
   else if (t.id === 'repwin') { S.repWin = t.value; render(); }
+  else if (t.dataset.act === 'stagereplace') { S.fitStage.rows[+t.dataset.k].replace = t.checked; render(); }
   else if (t.dataset.act === 'stageassign') { const a = S.fitStage.rows[+t.dataset.k].act; a.session_id = t.value || null; a.role = null; a.manual = true; }
   else if (t.dataset.act === 'reassign') reassignAct(t.dataset.id, t.value);
   else if (t.id === 'planfile' && t.files[0]) stagePlan(await t.files[0].text());
