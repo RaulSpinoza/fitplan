@@ -1,7 +1,7 @@
 // Progress report for Copilot: fitplan.progress/1.0 (JSON) + compact Markdown. Pure functions.
 import { addDays, daysBetween, mondayOf, isoWeek, fmt, fmtShort, fmtPace, r1 } from './util.js';
-
-export const PSCHEMA = 'fitplan.progress/1.0';
+import { analyzeReps, repsLine, planLine, workSteps } from './reps.js';
+export const PSCHEMA = 'fitplan.progress/1.1';      // 1.1: planned run blocks/target pace + rep analysis per session
 export const PAIN_LOCS = { r_foot: 'R foot/heel', l_foot: 'L foot/heel', r_calf: 'R calf', l_calf: 'L calf', r_knee: 'R knee', l_knee: 'L knee',
   r_hip: 'R hip', l_hip: 'L hip', low_back: 'Low back', shoulder: 'Shoulder', hand: 'Hand/grip', other: 'Other' };
 
@@ -63,8 +63,10 @@ export function buildProgress({ from, to, todayStr, sessions, logs, acts, checki
       if (s.type === 'rest' && status === 'pending') status = 'rest';
       else if (status === 'pending' && d < todayStr) status = 'missed';
       return { plan_id: s.id, title: s.title, status, status_source: log.status && log.status !== 'pending' ? (log.auto ? 'auto' : 'user') : null,
-        planned: { type: s.type, subtype: s.subtype || null, duration_min: s.duration_min || null, distance_km: s.distance_km || null, hr_zone: s.target?.hr_zone || null },
-        actual: actual(a), user_note: log.note || null,
+        planned: { type: s.type, subtype: s.subtype || null, duration_min: s.duration_min || null, distance_km: s.distance_km || null, hr_zone: s.target?.hr_zone || null,
+          target_pace: s.target?.pace_min_km || null, run_blocks: ['run', 'race'].includes(s.type) && s.blocks?.length ? s.blocks : null,
+          plan_text: ['run', 'race'].includes(s.type) && workSteps(s).length ? planLine(s) : null },
+        actual: actual(a), reps: analyzeReps(s, a), user_note: log.note || null,
         swapped: s.swapped_from ? { original_date: s.swapped_from, original_id: s.original_id || null, swapped_with: s.swap_title || null } : null };
     });
     const extras = acts.filter(a => a.date === d && !a.session_id).map(a => ({ type: a.type, subtype: a.subtype, ...actual([a]) }));
@@ -133,14 +135,20 @@ export function toMarkdown(p) {
     if (c) parts.push(`Check-in: ${[c.rpe != null && `RPE ${c.rpe}`, c.sleep_h != null && `sleep ${c.sleep_h} h`, c.energy != null && `energy ${c.energy}/5`, c.rhr && `RHR ${c.rhr}`,
       c.pain.length ? 'pain ' + c.pain.map(x => `${PAIN_LOCS[x.loc] || x.loc} ${x.score}`).join(', ') : 'no pain', c.note && `"${c.note}"`].filter(Boolean).join(', ')}`);
     L.push(`- **${fmtShort(d.date)}**: ${parts.join(' | ')}`);
+    for (const x of d.sessions) if (x.planned.plan_text) { L.push(`  - ${x.title} plan: ${x.planned.plan_text}`); if (x.reps) L.push(`  - ${repsLine(x.reps)}`); }
   }
   return L.join('\n');
 }
 
 export const ASSESS_PROMPT = `Assess my progress using this FitPlan progress report (schema fitplan.progress/1.0).
 Report: (1) compliance & load trend vs. plan, (2) aerobic marker (easy pace at Z2 HR), (3) intensity distribution vs. target,
-(4) pain/recovery flags, (5) readiness for the next race. Sessions marked "swapped"/"⇄ moved" were moved by me to another
+(4) pain/recovery flags, (5) readiness for the next race, (6) interval/tempo execution: compare the "Reps" lines with the target
+paces (+ = slower, − = faster, ✓ = within target, ⚠ = rep slowed inside the lap; "detected ±30 s" is less exact than "watch laps")
+and adjust future target paces if I am consistently faster/slower or fading. Sessions marked "swapped"/"⇄ moved" were moved by me to another
 day: evaluate them on the day they were actually scheduled, consider why I may have moved them (fatigue, pain, schedule),
 and keep my swaps in the updated plan unless there is a training reason not to. Then tell me if the plan needs changes;
-if yes, output an updated plan as ONE JSON code block in schema fitplan.plan/1.0 (plan_version = current + 1,
-valid_from = first changed date, only sessions from valid_from onward, session id = "<date>-<slot>", keep race IDs).`;
+if yes, output an updated plan as ONE JSON code block in schema fitplan.plan/1.1 (plan_version = current + 1,
+valid_from = first changed date, only sessions from valid_from onward, session id = "<date>-<slot>", keep race IDs).
+Run sessions: describe every part as a block {kind, duration_min|duration_s|distance_km|distance_m, pace "m:ss" or "m:ss-m:ss", hr_zone};
+kind = warmup|cooldown|easy|recovery|strides|interval|tempo|threshold|steady|race_pace; intervals as ONE block with reps,
+duration_s or distance_m PER REP, pace and rest_s (e.g. {"kind":"interval","reps":4,"duration_s":240,"pace":"4:20","rest_s":180}).`;

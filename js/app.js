@@ -6,9 +6,10 @@ import { autoAssign, proposeStatus, isDuplicate } from './match.js';
 import { buildProgress, toMarkdown, PAIN_LOCS, ASSESS_PROMPT } from './progress.js';
 import { weeklySeries, loadSeries, easyPaceSeries, wellnessSeries, headline } from './trends.js';
 import { chart, legend } from './charts.js';
+import { fmtDur } from './reps.js';
 import { today, addDays, daysBetween, fmt, fmtShort, fmtDM, mondayOf, hhmm, fmtPace, r1, esc } from './util.js';
 
-const APP_VERSION = '1.4.1';
+const APP_VERSION = '1.5.0';
 const DEFAULT_ATHLETE = { hr_max: 168, hr_rest: 46, zones: [117, 130, 142, 154] };
 const ICON = { run: '🏃', bike: '🚴', strength: '🏋️', ocr: '🧗', mobility: '🧘', rest: '😴', race: '🏁', walk: '🚶', hike: '🥾', swim: '🏊', other: '•' };
 const ST = { pending: '○', done: '✔', modified: '◐', skipped: '✕' };
@@ -83,7 +84,9 @@ function countdown(d) {
 function blockLine(b) {
   const parts = [];
   if (b.name) parts.push(`<b>${esc(b.name)}</b>`); else if (b.kind) parts.push(`<b>${esc(b.kind)}</b>`);
-  if (b.reps && !b.sets) parts.push(`${b.reps}×`);
+  if (b.reps && !b.sets) parts.push(`${b.reps}×${b.duration_s ? fmtDur(b.duration_s) : b.distance_m ? b.distance_m + ' m' : ''}`);
+  else if (!b.sets && b.duration_s) parts.push(fmtDur(b.duration_s));
+  else if (!b.sets && b.distance_m) parts.push(`${b.distance_m} m`);
   if (b.sets) parts.push(`${b.sets}×${b.reps ? b.reps : ''}${b.duration_s ? b.duration_s + 's' : ''}${b.distance_m ? b.distance_m + 'm' : ''}`);
   if (b.duration_min) parts.push(`${b.duration_min} min`);
   if (b.distance_km) parts.push(`${b.distance_km} km`);
@@ -470,7 +473,7 @@ function fitPreview(fs) {
 }
 
 function importPreview(pi) {
-  if (pi.errors) return `<div class="card err"><b>Plan rejected (${pi.errors.length} issue${pi.errors.length > 1 ? 's' : ''})</b><ul>${pi.errors.slice(0, 20).map(e => `<li>${esc(e)}</li>`).join('')}</ul>${pi.errors.length > 20 ? '<div>…</div>' : ''}<div class="muted small">Ask Copilot to fix these and output valid fitplan.plan/1.0 JSON.</div></div>`;
+  if (pi.errors) return `<div class="card err"><b>Plan rejected (${pi.errors.length} issue${pi.errors.length > 1 ? 's' : ''})</b><ul>${pi.errors.slice(0, 20).map(e => `<li>${esc(e)}</li>`).join('')}</ul>${pi.errors.length > 20 ? '<div>…</div>' : ''}<div class="muted small">Ask Copilot to fix these and output valid ${SCHEMA} JSON.</div></div>`;
   const { plan, diff, warn } = pi, list = (a, cls) => a.slice(0, 8).map(s => `<li class="${cls}">${fmtShort(s.date)} ${esc(s.title)}</li>`).join('') + (a.length > 8 ? `<li class="muted">+${a.length - 8} more</li>` : '');
   return `<div class="card ok"><b>Plan v${plan.plan_version} · valid from ${fmt(plan.valid_from)}</b>
     ${plan.rationale ? `<div class="muted">${esc(plan.rationale)}</div>` : ''}

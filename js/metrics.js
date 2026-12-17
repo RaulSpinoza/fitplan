@@ -54,7 +54,8 @@ export function summarize(m, athlete, fileName = '') {
     if (alt != null) { o.a0 ??= alt; o.a1 = alt; }
     bins.set(b, o);
   }
-  const hr30 = [], spd30 = [], easy = [];
+  const maxK = bins.size ? Math.max(...bins.keys()) : -1;
+  const hr30 = new Array(maxK + 1).fill(null), spd30 = new Array(maxK + 1).fill(null), easy = [];   // 1.5.0: dense, index = 30 s bin
   let prev = null, prevK = null;                       // last distance sample of the previous (consecutive) block
   for (const [k, o] of [...bins].sort((a, b) => a[0] - b[0])) {
     const h = o.hr.length ? o.hr.reduce((a, c) => a + c, 0) / o.hr.length : null;
@@ -65,7 +66,7 @@ export function summarize(m, athlete, fileName = '') {
       prev = { d: o.d1, t: o.t1 }; prevK = k;
     }
     if (o.sp.length) v = o.sp.reduce((a, c) => a + c, 0) / o.sp.length;
-    hr30.push(h ? Math.round(h) : null); spd30.push(v != null ? Math.round(v * 100) / 100 : null);
+    hr30[k] = h ? Math.round(h) : null; spd30[k] = v != null ? Math.round(v * 100) / 100 : null;
     const flat = o.a0 == null || dd < 20 || Math.abs(o.a1 - o.a0) / dd <= 0.01;
     if (type === 'run' && h >= Z[0] + 3 && h <= Z[1] && v > 1.5 && flat) easy.push(v);
   }
@@ -85,7 +86,7 @@ export function summarize(m, athlete, fileName = '') {
     has_gps: recs.some(r => r[0] != null),
     zone_min: zs.map(x => r1(x / 60)), trimp: Math.round(trimp),
     easy_pace_min_km: easyPace ? Math.round(easyPace * 100) / 100 : null,
-    laps: (m[19] || []).map(l => ({ min: r1((l[8] ?? l[7] ?? 0) / 60000), km: l[9] ? Math.round(l[9] / 1000) / 100 : null, avg_hr: l[15] ?? null, max_hr: l[16] ?? null })),
+laps: (m[19] || []).map(l => ({ t0: l[2] != null ? l[2] - start : undefined, min: r1((l[8] ?? l[7] ?? 0) / 60000), km: l[9] ? Math.round(l[9] / 100) / 1000 : null, avg_hr: l[15] ?? null, max_hr: l[16] ?? null })),
     hr30, spd30,
     session_id: null, role: null, manual: false, imported_at: new Date().toISOString()
   };

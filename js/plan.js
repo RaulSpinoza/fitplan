@@ -1,13 +1,16 @@
 // Plan schema validation and merge logic (pure functions, testable in Node).
 import { isISODate } from './util.js';
-
-export const SCHEMA = 'fitplan.plan/1.0';
+import { PACE_RE } from './reps.js';
+export const SCHEMA = 'fitplan.plan/1.1';
+export const SCHEMAS = ['fitplan.plan/1.0', 'fitplan.plan/1.1'];          // 1.1 = 1.0 + structured run blocks (validated)
+export const KINDS = ['warmup', 'cooldown', 'easy', 'recovery', 'strides', 'interval', 'tempo', 'threshold', 'steady', 'race_pace'];
 export const TYPES = ['run', 'bike', 'strength', 'ocr', 'mobility', 'rest', 'race', 'other'];
 
 export function validatePlan(p) {
   const e = [];
   if (!p || typeof p !== 'object') return ['File is not a JSON object'];
-  if (p.schema !== SCHEMA) e.push(`schema must be "${SCHEMA}" (found "${p.schema}")`);
+  if (!SCHEMAS.includes(p.schema)) e.push(`schema must be "${SCHEMA}" (found "${p.schema}")`);
+  const v11 = p.schema === 'fitplan.plan/1.1';
   if (!Number.isInteger(p.plan_version) || p.plan_version < 1) e.push('plan_version must be an integer ≥ 1');
   if (!isISODate(p.valid_from)) e.push('valid_from must be a date yyyy-mm-dd');
   if (!Array.isArray(p.sessions)) e.push('sessions must be an array');
@@ -28,6 +31,14 @@ export function validatePlan(p) {
     if (!TYPES.includes(s.type)) e.push(`${tag}: type must be one of ${TYPES.join('|')}`);
     if (!s.title) e.push(`${tag}: title missing`);
     if (s.blocks && !Array.isArray(s.blocks)) e.push(`${tag}: blocks must be an array`);
+    else if (v11 && ['run', 'race'].includes(s.type)) (s.blocks || []).forEach((b, k) => {
+      const bt = `${tag} blocks[${k}]`;
+      if (b.kind != null && !KINDS.includes(b.kind)) e.push(`${bt}: kind must be one of ${KINDS.join('|')}`);
+      if (b.pace != null && !(typeof b.pace === 'string' && PACE_RE.test(b.pace.trim()))) e.push(`${bt}: pace must be "m:ss" or "m:ss-m:ss" (found "${b.pace}")`);
+      if (b.reps != null && !(Number.isInteger(b.reps) && b.reps >= 1)) e.push(`${bt}: reps must be an integer ≥ 1`);
+      if (b.kind === 'interval' && !(b.duration_s > 0 || b.distance_m > 0)) e.push(`${bt}: interval needs duration_s or distance_m per rep`);
+      if (['tempo', 'threshold', 'steady', 'race_pace'].includes(b.kind) && !(b.duration_s > 0 || b.duration_min > 0 || b.distance_m > 0 || b.distance_km > 0)) e.push(`${bt}: ${b.kind} needs duration_min/duration_s or distance_km/distance_m`);
+    });
   });
   return e;
 }
