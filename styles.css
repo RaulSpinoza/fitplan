@@ -103,3 +103,16 @@ body{touch-action:pan-x pan-y}
 .swapbox{margin-top:10px;padding:10px;border-radius:10px;background:#0b1120;border:1px solid #4a5d8a}
 .swapbox .swday{margin-top:8px} .swapbox button{display:block;width:100%;text-align:left;margin-top:4px}
 .swapmark{color:var(--z1);font-weight:700}
+/* 1.5.1 run blocks, execution table, chart tooltips */
+.blocks.runb{list-style:none;padding-left:0} .blocks.runb li.rb{padding:5px 0 5px 10px;border-left:3px solid var(--line);margin:4px 0}
+.blocks.runb li.k-interval,.blocks.runb li.k-tempo,.blocks.runb li.k-threshold,.blocks.runb li.k-race_pace,.blocks.runb li.k-steady{border-left-color:var(--z4)}
+.pace{font-weight:600;white-space:nowrap}
+.exec{margin-top:8px;padding:8px;border-radius:8px;background:#7aa7ff12;border:1px solid #4a5d8a}
+.exec table{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0}
+.exec th{color:var(--mut);font-weight:500;text-align:right;padding:3px 4px} .exec td{text-align:right;padding:3px 4px;border-top:1px solid var(--line)}
+.exec th:first-child,.exec td:first-child{text-align:left}
+.d-ok{color:var(--acc);font-weight:600} .d-slow{color:var(--z4);font-weight:600} .d-fast{color:var(--z1);font-weight:600}
+.cw{position:relative;cursor:pointer}
+svg.chart line.cur{stroke:#eef2f8;stroke-width:1;stroke-dasharray:2 2}
+.ctip{position:absolute;top:2px;left:0;background:#0b1120ee;border:1px solid #4a5d8a;border-radius:8px;padding:5px 8px;font-size:12px;line-height:1.35;pointer-events:none;white-space:nowrap;z-index:2;max-width:100%}
+.ctip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}

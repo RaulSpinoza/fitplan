@@ -12,6 +12,7 @@ Change files, bump `VERSION` in `sw.js`, commit. The app shows "New version avai
 Start each session by attaching `fitplan-source.txt` (see docs/SOURCE-PRESERVATION.md).
 
 ## Changelog
+- 1.5.1: session card shows run blocks one per line and, once a run is linked, a target-vs-actual table per rep (Δ s/km colour-coded, ⚠ uneven reps, avg deviation, fade). Trends: new “Interval execution” card (avg deviation per session). Tap any Trends chart to read the exact values of the nearest day/week (snaps to dots on the aerobic-marker and interval charts).
 - 1.5.0: plan schema fitplan.plan/1.1 (structured run blocks: kind, reps, duration/distance per rep, pace target, rest – validated; 1.0 still accepted, see docs/PLAN-SCHEMA.md). Progress report 1.1: planned blocks + per-rep pace/HR vs. target from watch laps (fallback: detected from 30 s speed, ±30 s), ⚠ for reps that slow down inside the lap, avg deviation and first→last fade. Copilot prompt asks to adjust target paces. Laps store their start offset; 30 s series stored per time bin.
 - 1.4.1: aerobic-marker fix – block pace from the per-second speed field (fallback: distance between block ends ÷ real time); ≤1.4.0 measured pace ~4–6 % too slow. Import: “Update” option recalculates an already imported workout (keeps session link/status).
 - 1.4.0: sleep hours with decimals (7.5, 7,5, 7:30); swap today's workout with a future one (⇄, undo, shown in Today/Week, reported to Copilot); default FIT folder in Settings (browsers with File System Access API; iOS shows Favorites tip).

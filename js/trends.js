@@ -1,5 +1,6 @@
 // Trend series for the Trends tab (pure functions, testable in Node).
 import { addDays, daysBetween, mondayOf, isoWeek, r1 } from './util.js';
+import { analyzeReps } from './reps.js';
 
 const sum = (a, f) => a.reduce((t, x) => t + (f(x) || 0), 0);
 const median = a => { const s = a.filter(x => x != null).sort((x, y) => x - y); if (!s.length) return null; const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
@@ -76,4 +77,13 @@ export function headline(weeks, pace) {
     easy_pace: pa, easy_pace_prev: pb,
     low_pct: zt ? Math.round(100 * (z[0] + z[1]) / zt) : null    // share of time in Z1–Z2 (polarisation check)
   };
+}
+
+/** 1.5.1: interval/tempo execution per session = average rep deviation from target (s/km; − = faster). */
+export function intervalSeries({ sessions, acts, from, to }) {
+  return sessions.filter(s => s.date >= from && s.date <= to && ['run', 'race'].includes(s.type)).map(s => {
+    const a = acts.filter(x => x.session_id === s.id); if (!a.length) return null;
+    const r = analyzeReps(s, a); if (!r || !r.found || r.avg_delta_s == null) return null;
+    return { date: s.date, title: s.title, delta: r.avg_delta_s, avg: r.avg_pace, found: r.found, planned: r.planned, method: r.method, fade: r.fade_s };
+  }).filter(Boolean);
 }

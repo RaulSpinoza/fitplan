@@ -1,11 +1,14 @@
 // Tiny SVG chart renderer (no library). Returns an SVG string sized by viewBox → scales to container width.
 const W = 340, H = 150, PL = 30, PR = 8, PT = 10, PB = 22;
 const f1 = x => Math.round(x * 10) / 10;
+const escA = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const niceStep = x => { const e = Math.pow(10, Math.floor(Math.log10(x))), m = x / e; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * e; };
 
 /**
  * opt: { labels: [..], yMin, yMax, invert, yFmt, bars: [{values, color}] (stacked), barLine: {values,color} (drawn as tick per bar),
  *        lines: [{values, color, dash, dots}], band: [lo, hi, color], refLine: {y, color}, highlight: index, dots: [{i, y, color}] }
+ * 1.5.1 tap-to-read: series may carry {name, fmt}; dots {name, label}; opt.tipLabels (per index), opt.snap (only dot days),
+ *        opt.tipExtra (per index). The SVG is wrapped in <div class="cw" data-tips="…">; app.js draws the cursor + label.
  */
 export function chart(opt) {
   const n = opt.labels.length; if (!n) return '';
@@ -55,8 +58,22 @@ export function chart(opt) {
   // x labels: at most ~7
   const step = Math.max(1, Math.ceil(n / 7));
   opt.labels.forEach((t, i) => { if ((n - 1 - i) % step === 0) s.push(`<text x="${f1(X(i))}" y="${H - 6}" class="xl">${t}</text>`); });
+  s.push(`<line class="cur" x1="0" x2="0" y1="${PT}" y2="${PT + ih}" visibility="hidden"/>`);
   s.push('</svg>');
-  return s.join('');
+  // tooltip rows per index: [color, name, value]
+  const F = ser => ser.fmt || fmt, multi = (opt.bars || []).length > 1;
+  const tips = opt.labels.map((lab, i) => {
+    const L = [];
+    for (const b of opt.bars || []) { const v = b.values[i]; if (v == null || (multi && !v) || !b.name) continue; L.push([b.color, b.name, F(b)(v)]); }
+    if (multi && opt.barTotal) { const t = opt.bars.reduce((a, b) => a + (b.values[i] || 0), 0); if (t) L.push(['', opt.barTotal.name, opt.barTotal.fmt(t)]); }
+    if (opt.barLine?.name && opt.barLine.values[i]) L.push([opt.barLine.color, opt.barLine.name, F(opt.barLine)(opt.barLine.values[i])]);
+    for (const l of opt.lines || []) if (l.name && l.values[i] != null) L.push([l.color, l.name, F(l)(l.values[i])]);
+    for (const d of (opt.dots || []).filter(d => d.i === i)) L.push([d.color, d.name || '', d.label ?? fmt(d.y)]);
+    if (opt.tipExtra?.[i]) L.push(['', opt.tipExtra[i], '']);
+    return L.length ? { t: (opt.tipLabels || opt.labels)[i], l: L } : null;
+  });
+  const D = { n, w: W, pl: PL, bw: Math.round(bw * 1000) / 1000, snap: !!opt.snap, tips };
+  return `<div class="cw" data-tips="${escA(JSON.stringify(D))}">${s.join('')}<div class="ctip" hidden></div></div>`;
 }
 
 export const legend = items => `<div class="legend">${items.map(([c, t, dash]) => `<span><i style="background:${dash ? 'none' : c};border-top:${dash ? `2px dashed ${c}` : 'none'}"></i>${t}</span>`).join('')}</div>`;
