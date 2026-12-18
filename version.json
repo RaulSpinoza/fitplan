@@ -1,9 +1,9 @@
 {
   "app": "FitPlan",
-  "version": "1.5.1",
-  "source_commit": "68c780bad2432f476c9924eea88abdc3b0cc9231",
-  "generated_at": "2026-12-17T11:48:39Z",
-  "bundle_sha256": "debd84e97e7078b944aca74cdaf6395e0e56136d0c3d938ac14a61363da2446e",
+  "version": "1.5.2",
+  "source_commit": "e25e97795ecc946e369d7dc77615fbf4759207b3",
+  "generated_at": "2026-12-18T09:49:37Z",
+  "bundle_sha256": "bc8ae16a5ef34e6e4843607e88db25e91271d0c7d0378fd38971f360c563fbd9",
   "files": {
     ".github/workflows/source-bundle.yml": {
       "sha256": "1a59a6f79459a7f259f0353e9d7c73655efefdc477cedcf0cbe3d216001e8311",
@@ -14,12 +14,12 @@
       "bytes": 129
     },
     "README.md": {
-      "sha256": "bd129ae88ed7749bc9bb71869782fe89e74226f8bfed2d50e047287175338ac8",
-      "bytes": 2824
+      "sha256": "2705c459d6a101c71c6ec69f5d648bb43ae3fbe468a533dcb217210611000662",
+      "bytes": 3326
     },
     "docs/PLAN-SCHEMA.md": {
-      "sha256": "128f5fc97ff0cce7a89adad9db10d5c0d8348e29f4703c38a1b70d169ceac8c0",
-      "bytes": 3074
+      "sha256": "776d16e50e9824a06d9c049e4c941679d3a2758ee509408ffa91a92686169899",
+      "bytes": 3386
     },
     "docs/SOURCE-PRESERVATION.md": {
       "sha256": "c8d83b896f492ba4f842a7f86c7e95c585a4e0f4a995d649b891c30ea3ce3f6c",
@@ -42,8 +42,8 @@
       "bytes": 1353
     },
     "js/app.js": {
-      "sha256": "2fde3a9937695a4fe18fae79994282fb2c092aeed980197716dfbde3a350d800",
-      "bytes": 61734
+      "sha256": "4f839d99fe92da0de5c930facb3dba26f54f2a6e620bb821f561f9e1ffb4ff92",
+      "bytes": 62076
     },
     "js/charts.js": {
       "sha256": "6b49388206bdef566f8d78394c95742a089cdefee42934c99cbd0d8a72eebd4f",
@@ -58,8 +58,8 @@
       "bytes": 3242
     },
     "js/match.js": {
-      "sha256": "7d5487c3f11826d7466cc43ef6aa244557bab86d4df889daa4cf8b31a7c8f5c4",
-      "bytes": 3272
+      "sha256": "2d82d6cf7bc87a0b0bcc3fdc4422e9c37804e35eb02237f43ecefeba6f4e3e47",
+      "bytes": 3490
     },
     "js/metrics.js": {
       "sha256": "aba630ebc318e514ab78321de64ff0a5732e3b755d89a55068c1e751c482830d",
@@ -74,8 +74,8 @@
       "bytes": 13028
     },
     "js/reps.js": {
-      "sha256": "b514a3d527ee04638710f0c1b7ff9289ca68f249eccd32090f101a5d373ecdc3",
-      "bytes": 8355
+      "sha256": "626058d0c0b20c595476bf92ad1a860242d62cc83b519ebd11a0d97c7c786c63",
+      "bytes": 13171
     },
     "js/trends.js": {
       "sha256": "96346f08206279cfd1a4e05ef3214f67b21813b359c72814b4ac71b7d34cd7f8",
@@ -94,11 +94,11 @@
       "bytes": 26
     },
     "styles.css": {
-      "sha256": "86a9ef31366ab0f361e62a8712ec796ecf98f20efdaec30cd519d79703d3de4d",
-      "bytes": 10005
+      "sha256": "684e4518bf7909f014ecd3685e3967de1833e650d6ba0b1a358a22a3d84051d8",
+      "bytes": 10105
     },
     "sw.js": {
-      "sha256": "e2f1270e83e904e5cf533b04f92c7fbe926583ccf53b3d7936555c224477b8a8",
+      "sha256": "9db81acf75f2b1ea811b4eb275dbad15ebaef27bca2e09fa17c0a6db023fde8f",
       "bytes": 892
     },
     "tools/bundle.py": {
