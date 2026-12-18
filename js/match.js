@@ -1,4 +1,5 @@
 // Activity ↔ planned session matching and status proposal (pure functions).
+import { analyzeReps } from './reps.js';
 
 // Compatible planned session types per activity type, in order of preference.
 export const COMPAT = {
@@ -50,6 +51,7 @@ export function proposeStatus(session, acts) {
     if (tz <= 2) { const above = zs.slice(tz).reduce((t, z) => t + z, 0) / tot; zoneOk = above <= 0.2; zoneTxt = `${Math.round(above * 100)}% above Z${tz}`; }
     else { const at = zs.slice(tz - 1).reduce((t, z) => t + z, 0) / tot; zoneOk = at >= 0.15; zoneTxt = `${Math.round(at * 100)}% in Z${tz}+`; }
   }
-  const reason = [`${Math.round(moving)}${planned ? '/' + planned : ''} min`, zoneTxt].filter(Boolean).join(' · ');
-  return { status: durOk && zoneOk ? 'done' : 'modified', reason };
+  const rx = analyzeReps(session, acts), repsOk = !rx || !rx.missing;          // 1.5.2: missing reps → modified
+  const reason = [`${Math.round(moving)}${planned ? '/' + planned : ''} min`, zoneTxt, rx && rx.found && `${rx.found}/${rx.planned} reps`].filter(Boolean).join(' · ');
+  return { status: durOk && zoneOk && repsOk ? 'done' : 'modified', reason };
 }

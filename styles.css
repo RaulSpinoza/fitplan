@@ -116,3 +116,4 @@ body{touch-action:pan-x pan-y}
 svg.chart line.cur{stroke:#eef2f8;stroke-width:1;stroke-dasharray:2 2}
 .ctip{position:absolute;top:2px;left:0;background:#0b1120ee;border:1px solid #4a5d8a;border-radius:8px;padding:5px 8px;font-size:12px;line-height:1.35;pointer-events:none;white-space:nowrap;z-index:2;max-width:100%}
 .ctip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
+.exec tr.miss td{color:var(--mut);font-style:italic} .exec tr.miss td:nth-child(3){text-align:left}

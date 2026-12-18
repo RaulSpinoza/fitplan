@@ -6,10 +6,10 @@ import { autoAssign, proposeStatus, isDuplicate } from './match.js';
 import { buildProgress, toMarkdown, PAIN_LOCS, ASSESS_PROMPT } from './progress.js';
 import { weeklySeries, loadSeries, easyPaceSeries, wellnessSeries, headline, intervalSeries } from './trends.js';
 import { chart, legend } from './charts.js';
-import { fmtDur, fmtSec, analyzeReps } from './reps.js';
+import { fmtDur, fmtSec, analyzeReps, partsLine } from './reps.js';
 import { today, addDays, daysBetween, fmt, fmtShort, fmtDM, mondayOf, hhmm, fmtPace, r1, esc } from './util.js';
 
-const APP_VERSION = '1.5.1';
+const APP_VERSION = '1.5.2';
 const DEFAULT_ATHLETE = { hr_max: 168, hr_rest: 46, zones: [117, 130, 142, 154] };
 const ICON = { run: '🏃', bike: '🚴', strength: '🏋️', ocr: '🧗', mobility: '🧘', rest: '😴', race: '🏁', walk: '🚶', hike: '🥾', swim: '🏊', other: '•' };
 const ST = { pending: '○', done: '✔', modified: '◐', skipped: '✕' };
@@ -116,12 +116,13 @@ const dCls = d => d == null ? '' : d === 0 ? 'd-ok' : d > 0 ? 'd-slow' : 'd-fast
 function execTable(s, acts) {
   if (!['run', 'race'].includes(s.type) || !acts.length) return '';
   const x = analyzeReps(s, acts); if (!x) return '';
-  if (!x.found) return `<div class="exec"><div class="ah">🎯 Target vs. actual</div><div class="muted small">No reps recognised (${x.planned} planned). Mark each split on the watch, or check the plan blocks.</div></div>`;
+  if (!x.found) return `<div class="exec"><div class="ah">🎯 Target vs. actual</div><div class="muted small">No reps recognised (${x.planned} planned): no lap or run section was clearly faster than easy running. Mark each split on the watch, or check the plan blocks.</div></div>`;
   const uneven = x.reps.filter(r => r.uneven);
-  return `<div class="exec"><div class="ah">🎯 Target vs. actual <span class="muted small">· ${x.method === 'laps' ? 'watch laps' : 'detected ±30 s'} · ${x.found}/${x.planned} reps</span></div>
+  return `<div class="exec"><div class="ah">🎯 Target vs. actual <span class="muted small">· ${x.method === 'laps' ? 'watch laps' : 'detected ±30 s'} · ${x.found}/${x.planned} reps${x.missing ? ` · <span class="d-slow">${x.missing} not done</span>` : ''}</span></div>
     <table><tr><th>Rep</th><th>Target</th><th>Actual</th><th>Δ s/km</th><th>HR</th></tr>
-    ${x.reps.map(r => `<tr><td>${r.n}</td><td>${r.target || '–'}</td><td>${r.pace}${r.uneven ? ' ⚠' : ''}</td><td class="${dCls(r.delta_s)}">${sgnS(r.delta_s) || '–'}</td><td>${r.avg_hr ? r.avg_hr + (r.max_hr ? '/' + r.max_hr : '') : '–'}</td></tr>`).join('')}</table>
+    ${x.reps.map(r => r.missing ? `<tr class="miss"><td>${r.n}</td><td>${r.target || '–'}</td><td colspan="3">not done</td></tr>` : `<tr><td>${r.n}</td><td>${r.target || '–'}</td><td>${r.pace}${r.uneven ? ' ⚠' : ''}</td><td class="${dCls(r.delta_s)}">${sgnS(r.delta_s) || '–'}</td><td>${r.avg_hr ? r.avg_hr + (r.max_hr ? '/' + r.max_hr : '') : '–'}</td></tr>`).join('')}</table>
     <div class="small">Avg ${x.avg_pace}${x.avg_delta_s != null ? ` · <span class="${dCls(x.avg_delta_s)}">${x.avg_delta_s === 0 ? 'on target' : sgnS(x.avg_delta_s) + ' s/km vs target'}</span>` : ''}${x.fade_s != null ? ` · first→last ${x.fade_s >= 0 ? '+' : '−'}${Math.abs(x.fade_s)} s/km` : ''}</div>
+    ${x.parts?.length ? `<div class="muted small">${esc(partsLine(x))}</div>` : ''}
     ${uneven.map(r => `<div class="muted small">⚠ Rep ${r.n}: ${fmtSec(r.fast_pace_s)}/km for ${fmtDur(r.fast_s)}, then slowed</div>`).join('')}</div>`;
 }
 function sessionCard(s) {

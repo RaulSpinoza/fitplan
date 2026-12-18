@@ -50,9 +50,12 @@ Work blocks (analysed for pace): `interval`, `tempo`, `threshold`, `steady`, `ra
 ```
 
 ## How FitPlan measures reps
-1. **Watch laps** (exact): laps whose duration/distance matches the planned rep (±10 %). Outdoor Apple Watch
-   custom workouts record one lap per step; on the treadmill, mark each split on the watch.
-2. **Detected** (fallback, ±30 s): fastest non-overlapping windows of the planned rep length in the 30 s speed series.
+1. **Watch laps** (exact): laps are aligned in order with the whole plan (warm-up → rep → rest → … → cool-down),
+   duration/distance ±10 %. A lap only counts as a rep if it is ≥ 8 % faster than the median lap. Reps without a lap
+   are reported as "not done". Outdoor Apple Watch custom workouts record one lap per step; on the treadmill, mark
+   each split on the watch.
+2. **Detected** (fallback, only if no rep is found in the laps, ±30 s): fastest windows of the planned rep length in the
+   30 s speed series, outside the planned warm-up, and only if ≥ 8 % faster than the warm-up (or within 30 s/km of target).
 
 The progress report (fitplan.progress/1.1) shows per rep: pace, deviation from target (s/km), HR, and ⚠ when a rep
 slowed down inside the lap (≥ 60 s more than 15 % slower), plus average deviation and first→last fade.
